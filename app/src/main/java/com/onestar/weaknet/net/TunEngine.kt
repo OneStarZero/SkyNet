@@ -234,12 +234,11 @@ class TunEngine(private val vpn: VpnService, pfd: ParcelFileDescriptor, private 
         val len = total - t - 8
         if (len < 0) return
         val key = "$sp>${ipStr(dst)}:$dp"
-        var f = udp[key]
-        if (f == null) {
-            f = try { UdpFlow(key, src, sp, dst, dp) } catch (e: Exception) { return }
-            udp[key] = f
-            val nf = f
+        val f = udp[key] ?: run {
+            val nf = try { UdpFlow(key, src, sp, dst, dp) } catch (e: Exception) { return }
+            udp[key] = nf
             pool.execute { nf.readLoop() }
+            nf
         }
         f.up(b.copyOfRange(t + 8, t + 8 + len))
     }
