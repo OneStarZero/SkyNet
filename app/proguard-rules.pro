@@ -1,3 +1,2 @@
 -allowaccessmodification
--repackageclasses ''
 -dontwarn kotlin.**

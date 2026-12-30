@@ -16,7 +16,7 @@
 
 ### 测试流程
 
-1. 在主页最上方的"应用选择"卡片里选择被测应用;不选则对全局生效。
+1. 在主页最上方的"应用选择"卡片里选择被测应用(支持全选);不选任何应用则对全局生效。
 2. 在"预设"框里点选模板,或在"自定义"框里新增、选用自己的配置。
 3. 点底部的"开始测试"。只会启动 VPN,不会自动打开被测应用,需要时点"打开应用"。
 4. 测试中随时切换模板、暂停或继续,改动立即生效,无需重启。
@@ -104,6 +104,10 @@ gradle assembleRelease --no-daemon
 ```
 
 未签名产物在 `app/build/outputs/apk/release/app-release-unsigned.apk`。仓库不带 Gradle wrapper,请使用本机安装的 Gradle 9.6 以上版本(AGP 9.5 的要求)。
+
+### 版本号
+
+版本集中在 `gradle.properties`:`VERSION_MAJOR`、`VERSION_MINOR`、`VERSION_PATCH` 与 `VERSION_SUFFIX` 拼成版本名(如 `0.0.2`),`VERSION_CODE` 是纯数字的构建号,每次发布必须递增,否则用户无法覆盖安装。
 
 ### Termux 本地签名
 

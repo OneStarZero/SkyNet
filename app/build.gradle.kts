@@ -1,18 +1,19 @@
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
 }
+
+fun prop(name: String) = providers.gradleProperty(name).get()
 
 android {
     namespace = "com.onestar.weaknet"
-    compileSdk = 34
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.onestar.weaknet"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0-alpha"
+        versionCode = prop("VERSION_CODE").toInt()
+        versionName = "${prop("VERSION_MAJOR")}.${prop("VERSION_MINOR")}.${prop("VERSION_PATCH")}${prop("VERSION_SUFFIX")}"
     }
 
     buildTypes {
@@ -28,11 +29,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
-        freeCompilerArgs += listOf("-Xno-param-assertions", "-Xno-call-assertions", "-Xno-receiver-assertions")
-    }
-
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false
@@ -45,5 +41,11 @@ android {
     lint {
         checkReleaseBuilds = false
         abortOnError = false
+    }
+}
+
+kotlin {
+    compilerOptions {
+        freeCompilerArgs.addAll("-Xno-param-assertions", "-Xno-call-assertions", "-Xno-receiver-assertions")
     }
 }

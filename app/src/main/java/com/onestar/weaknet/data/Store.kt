@@ -24,13 +24,9 @@ object Store {
         get() = sp.getString("pkgs", "") ?: ""
         set(v) { sp.edit().putString("pkgs", v).apply() }
 
-    var scopeOn: Boolean
-        get() = sp.getBoolean("scope", true)
-        set(v) { sp.edit().putBoolean("scope", v).apply() }
-
     fun pkgList(): List<String> = pkgs.split("|").filter { it.isNotBlank() }
 
-    fun scopedPkgs(): List<String> = if (scopeOn) pkgList() else emptyList()
+    fun scopedPkgs(): List<String> = pkgList()
 
     var ips: String
         get() = sp.getString("ips", "") ?: ""

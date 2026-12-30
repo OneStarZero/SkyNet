@@ -72,14 +72,7 @@ class AppPickActivity : Activity() {
         top.addView(allBtn)
         root.addView(top)
 
-        val sw = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        sw.addView(Ui.text(this, "仅限制选中的应用", 16f, Pal.text, true), lp(0, -2, 1f))
-        val s = Switch(this).apply {
-            isChecked = Store.scopeOn
-            setOnCheckedChangeListener { _, c -> Store.scopeOn = c }
-        }
-        sw.addView(s)
-        root.addView(sw, lp(-1, -2).apply { topMargin = dp(14) })
+        root.addView(Ui.text(this, "不选择任何应用时,对全局生效", 12f, Pal.sub), lp(-1, -2).apply { topMargin = dp(10) })
 
         val search = EditText(this).apply {
             setSingleLine(true); textSize = 14f; hint = "搜索应用"
