@@ -63,7 +63,7 @@ class AppPickActivity : Activity() {
             setPadding(dp(16), Ui.statusBarHeight(this@AppPickActivity) + dp(8), dp(16), dp(8))
         }
         val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val back = Ui.text(this, "‹ 返回", 15f, Pal.accent, true)
+        val back = Icons.view(this, Ic.BACK, 24, Pal.text).apply { setPadding(dp(2), dp(6), dp(10), dp(6)) }
         back.setOnClickListener { finish() }
         top.addView(back)
         top.addView(Ui.text(this, "应用选择", 20f, Pal.text, true).apply { setPadding(dp(12), 0, 0, 0) }, lp(0, -2, 1f))

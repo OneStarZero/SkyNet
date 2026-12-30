@@ -77,7 +77,7 @@ class SettingsActivity : Activity() {
             setPadding(dp(14), Ui.statusBarHeight(this@SettingsActivity) + dp(6), dp(14), dp(10))
         }
         val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val back = Ui.text(this, "←", 24f, Pal.text, true).apply { setPadding(dp(4), dp(6), dp(16), dp(6)) }
+        val back = Icons.view(this, Ic.BACK, 24, Pal.text).apply { setPadding(dp(4), dp(6), dp(16), dp(6)) }
         back.setOnClickListener { finish() }
         bar.addView(back)
         bar.addView(Ui.text(this, "设置", 22f, Pal.text, true))
@@ -101,13 +101,13 @@ class SettingsActivity : Activity() {
             row("控制悬浮窗", "测试时显示可暂停、切换模板的悬浮窗(下次测试生效)", sw(Store.overlayOn) { Store.overlayOn = it }, null),
             row("信息悬浮窗", "实时显示当前模板、上下行速率和丢弃包数(下次测试生效)", sw(Store.infoOn) { Store.infoOn = it }, null),
             row("网络抓包", "保存为 pcap:$pcapDir\n可能影响性能,不需要请关闭(下次测试生效)", sw(Store.pcapOn) { Store.pcapOn = it }, null),
-            row("IP 列表", "仅对列表内的 IP 生效,留空为全部", null) { ipDialog() }
+            row("IP 列表", "仅对列表内的 IP 生效,留空为全部", Icons.view(this, Ic.CHEVRON, 18, Pal.sub)) { ipDialog() }
         ))
 
         col.addView(section("关于"))
         col.addView(card(
-            row("检查更新", "当前版本 $ver", null) { checkUpdate() },
-            row("项目地址", "github.com/${Updater.REPO}", null) {
+            row("检查更新", "当前版本 $ver", Icons.view(this, Ic.CHEVRON, 18, Pal.sub)) { checkUpdate() },
+            row("项目地址", "github.com/${Updater.REPO}", Icons.view(this, Ic.OPEN, 18, Pal.sub)) {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Updater.REPO_URL)))
             },
             row("版本", "v$ver", null, null)

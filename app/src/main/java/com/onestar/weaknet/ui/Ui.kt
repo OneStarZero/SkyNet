@@ -11,6 +11,7 @@ import android.content.Intent
 import android.view.MotionEvent
 import android.view.View
 import com.onestar.weaknet.R
+import android.widget.LinearLayout
 import android.widget.TextView
 import com.onestar.weaknet.data.Store
 
@@ -73,6 +74,30 @@ object Ui {
     fun fadeIn(v: View) {
         v.alpha = 0f
         v.animate().alpha(1f).setDuration(240).start()
+    }
+
+    fun withIcon(t: TextView, k: Ic, color: Int, sizeDp: Int = 18) {
+        t.setCompoundDrawablesRelativeWithIntrinsicBounds(Icons.drawable(t.context, k, sizeDp, color), null, null, null)
+        t.compoundDrawablePadding = dp(t.context, 8)
+    }
+
+    fun iconButton(c: Context, k: Ic, s: String, primary: Boolean = false, color: Int = if (primary) Pal.btnText else Pal.text) =
+        IconLabel(c).apply {
+            text = s; setTextColor(color); setIcon(k, color)
+            background = if (primary) rect(c, Pal.btn, 24) else rect(c, Pal.card, 24, Pal.stroke)
+            setPadding(dp(c, 12), dp(c, 10), dp(c, 12), dp(c, 10))
+        }
+
+    fun iconPill(c: Context, k: Ic, s: String, color: Int) = LinearLayout(c).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        background = rect(c, 0, 14, color)
+        setPadding(dp(c, 9), dp(c, 4), dp(c, 12), dp(c, 4))
+        addView(Icons.view(c, k, 14, color))
+        addView(TextView(c).apply {
+            text = s; textSize = 12f; setTextColor(color); typeface = Typeface.DEFAULT_BOLD
+            setPadding(dp(c, 4), 0, 0, 0)
+        })
     }
 
     fun rect(c: Context, fill: Int, radius: Int, stroke: Int = 0, strokeDp: Int = 1): GradientDrawable =

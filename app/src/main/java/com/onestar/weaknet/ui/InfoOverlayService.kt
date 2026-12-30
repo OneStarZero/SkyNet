@@ -18,7 +18,8 @@ class InfoOverlayService : Service() {
     private lateinit var lp: WindowManager.LayoutParams
     private var root: LinearLayout? = null
     private lateinit var title: TextView
-    private lateinit var rate: TextView
+    private lateinit var rateUp: IconLabel
+    private lateinit var rateDown: IconLabel
     private lateinit var drop: TextView
     private val h = Handler(Looper.getMainLooper())
     private var lastUp = 0L
@@ -31,7 +32,6 @@ class InfoOverlayService : Service() {
     override fun onCreate() {
         super.onCreate()
         Store.init(this)
-        Ui.applyWindow(this)
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
         lp = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
@@ -66,7 +66,8 @@ class InfoOverlayService : Service() {
             val now = System.currentTimeMillis()
             val dt = maxOf(1L, now - lastT) / 1000.0
             val u = State.upBytes.get(); val d = State.downBytes.get()
-            rate.text = "↑ ${fmt((u - lastUp) / dt)}   ↓ ${fmt((d - lastDown) / dt)}"
+            rateUp.text = fmt((u - lastUp) / dt)
+            rateDown.text = fmt((d - lastDown) / dt)
             lastUp = u; lastDown = d; lastT = now
             val paused = State.shaper.paused
             title.text = (if (paused) "已暂停 · " else "") + Store.current().name
@@ -84,9 +85,15 @@ class InfoOverlayService : Service() {
             alpha = 0.92f
         }
         title = Ui.text(c, "", 12f, Pal.accent, true)
-        rate = Ui.text(c, "↑ 0 B/s   ↓ 0 B/s", 12f, Pal.text)
+        rateUp = IconLabel(c, 12f, false).apply { text = "0 B/s"; setTextColor(Pal.text); setIcon(Ic.UP, Pal.info, 14) }
+        rateDown = IconLabel(c, 12f, false).apply { text = "0 B/s"; setTextColor(Pal.text); setIcon(Ic.DOWN, Pal.accent, 14) }
+        val rr = LinearLayout(c).apply {
+            orientation = LinearLayout.HORIZONTAL
+            addView(rateUp)
+            addView(rateDown, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = Ui.dp(c, 12) })
+        }
         drop = Ui.text(c, "已丢弃 0 包", 11f, Pal.sub)
-        r.addView(title); r.addView(rate); r.addView(drop)
+        r.addView(title); r.addView(rr); r.addView(drop)
 
         var sx = 0; var sy = 0; var tx = 0f; var ty = 0f
         r.setOnTouchListener { _, e ->

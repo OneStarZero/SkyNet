@@ -35,12 +35,13 @@ class MainActivity : Activity() {
     private lateinit var customList: LinearLayout
     private lateinit var emptyHint: TextView
     private lateinit var tileText: TextView
+    private lateinit var globalView: ImageView
     private lateinit var iconView: ImageView
     private lateinit var appTitle: TextView
     private lateinit var liveRow: LinearLayout
-    private lateinit var openBtn: TextView
-    private lateinit var pauseBtn: TextView
-    private lateinit var startBtn: TextView
+    private lateinit var openBtn: IconLabel
+    private lateinit var pauseBtn: IconLabel
+    private lateinit var startBtn: IconLabel
     private val listener: () -> Unit = { refresh() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -92,9 +93,9 @@ class MainActivity : Activity() {
         val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         titles.addView(Ui.text(this, "SkyNetwork", 24f, Pal.text, true))
         titles.addView(Ui.text(this, "弱网模拟 · 本地 VPN", 12f, Pal.sub))
+        head.addView(Icons.view(this, Ic.LOGO, 34, 0).apply { setPadding(0, 0, dp(10), 0) })
         head.addView(titles, lp(0, -2, 1f))
-        val gear = Ui.text(this, "⚙", 20f, Pal.text, true).apply {
-            gravity = Gravity.CENTER
+        val gear = Icons.view(this, Ic.GEAR, 22, Pal.text).apply {
             background = Ui.rect(this@MainActivity, Pal.card, 14, Pal.stroke)
         }
         gear.setOnClickListener { Ui.go(this, Intent(this, SettingsActivity::class.java)) }
@@ -108,17 +109,19 @@ class MainActivity : Activity() {
             setPadding(dp(12), dp(10), dp(14), dp(10))
         }
         val tile = FrameLayout(this).apply { background = Ui.rect(this@MainActivity, Pal.accentSoft, 12) }
-        tileText = Ui.text(this, "◎", 20f, Pal.accent, true).apply { gravity = Gravity.CENTER }
+        tileText = Ui.text(this, "", 20f, Pal.accent, true).apply { gravity = Gravity.CENTER }
+        globalView = Icons.view(this, Ic.GLOBAL, 24, Pal.accent)
         iconView = ImageView(this).apply { visibility = View.GONE; setPadding(dp(4), dp(4), dp(4), dp(4)) }
         tile.addView(tileText, FrameLayout.LayoutParams(-1, -1))
         tile.addView(iconView, FrameLayout.LayoutParams(-1, -1))
+        tile.addView(globalView, FrameLayout.LayoutParams(-1, -1))
         appCard.addView(tile, lp(dp(44), dp(44)))
         val at = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         appTitle = Ui.text(this, "", 15f, Pal.text, true).apply { maxLines = 1 }
         at.addView(appTitle)
         at.addView(Ui.text(this, "应用选择 · 点击更换被测应用", 11f, Pal.sub))
         appCard.addView(at, lp(0, -2, 1f).apply { leftMargin = dp(12) })
-        appCard.addView(Ui.text(this, "›", 24f, Pal.sub, true))
+        appCard.addView(Icons.view(this, Ic.CHEVRON, 20, Pal.sub))
         appCard.setOnClickListener { Ui.go(this, Intent(this, AppPickActivity::class.java)) }
         Ui.press(appCard)
         root.addView(appCard, lp(-1, -2).apply { topMargin = dp(10) })
@@ -136,7 +139,7 @@ class MainActivity : Activity() {
         val customBox = box()
         val ch = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         ch.addView(Ui.text(this, "自定义", 15f, Pal.text, true), lp(0, -2, 1f))
-        val add = Ui.pill(this, "＋ 新增", Pal.info)
+        val add = Ui.iconPill(this, Ic.PLUS, "新增", Pal.info)
         add.setOnClickListener { openEdit(null, null) }
         Ui.press(add)
         ch.addView(add)
@@ -152,21 +155,17 @@ class MainActivity : Activity() {
         root.addView(customBox, lp(-1, 0, 1f).apply { topMargin = dp(10) })
 
         liveRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; visibility = View.GONE }
-        openBtn = Ui.button(this, "打开应用", false)
+        openBtn = Ui.iconButton(this, Ic.OPEN, "打开应用")
         openBtn.setOnClickListener { openTarget() }
         Ui.press(openBtn)
-        pauseBtn = Ui.button(this, "暂停", false)
+        pauseBtn = Ui.iconButton(this, Ic.PAUSE, "暂停")
         pauseBtn.setOnClickListener { State.shaper.paused = !State.shaper.paused; State.notifyChanged() }
         Ui.press(pauseBtn)
         liveRow.addView(openBtn, lp(0, -2, 1f))
         liveRow.addView(pauseBtn, lp(0, -2, 1f).apply { leftMargin = dp(8) })
         root.addView(liveRow, lp(-1, -2).apply { topMargin = dp(10) })
 
-        startBtn = TextView(this).apply {
-            gravity = Gravity.CENTER; textSize = 17f; letterSpacing = 0.08f
-            typeface = android.graphics.Typeface.DEFAULT_BOLD
-            setTextColor(0xFFFFFFFF.toInt())
-        }
+        startBtn = IconLabel(this, 17f).apply { setTextColor(0xFFFFFFFF.toInt()) }
         startBtn.setOnClickListener { toggle() }
         Ui.press(startBtn)
         root.addView(startBtn, lp(-1, dp(54)).apply { topMargin = dp(10) })
@@ -232,7 +231,7 @@ class MainActivity : Activity() {
         texts.addView(Ui.text(this, p.name, 15f, Pal.text, true).apply { maxLines = 1 })
         texts.addView(Ui.text(this, p.summary(), 11f, Pal.sub).apply { maxLines = 1 })
         row.addView(texts, lp(0, -2, 1f))
-        val edit = Ui.text(this, "✎", 18f, Pal.accent, true).apply { setPadding(dp(14), dp(8), dp(14), dp(8)) }
+        val edit = Icons.view(this, Ic.EDIT, 20, Pal.accent).apply { setPadding(dp(12), dp(8), dp(12), dp(8)) }
         edit.setOnClickListener { openEdit(p.id, null) }
         row.addView(edit)
         row.setOnClickListener { selectProfile(p, row) }
@@ -291,11 +290,13 @@ class MainActivity : Activity() {
             } catch (_: Exception) {}
         }
         iconView.visibility = if (showIcon) View.VISIBLE else View.GONE
-        tileText.visibility = if (showIcon) View.GONE else View.VISIBLE
-        tileText.text = if (l.isEmpty()) "◎" else l.size.toString()
+        globalView.visibility = if (l.isEmpty()) View.VISIBLE else View.GONE
+        tileText.visibility = if (!showIcon && l.isNotEmpty()) View.VISIBLE else View.GONE
+        tileText.text = l.size.toString()
 
         val run = State.running
         startBtn.text = if (run) "停止测试" else "开始测试"
+        startBtn.setIcon(if (run) Ic.STOP else Ic.PLAY, 0xFFFFFFFF.toInt(), 20)
         startBtn.background = GradientDrawable(
             GradientDrawable.Orientation.LEFT_RIGHT,
             intArrayOf(if (run) Pal.stopA else Pal.startA, if (run) Pal.stopB else Pal.startB)
@@ -314,6 +315,7 @@ class MainActivity : Activity() {
         liveRow.visibility = if (run) View.VISIBLE else View.GONE
         openBtn.visibility = if (l.isNotEmpty()) View.VISIBLE else View.GONE
         pauseBtn.text = if (State.shaper.paused) "继续" else "暂停"
+        pauseBtn.setIcon(if (State.shaper.paused) Ic.PLAY else Ic.PAUSE, Pal.text)
     }
 
     private fun openTarget() {

@@ -7,6 +7,7 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -18,10 +19,10 @@ class OverlayService : Service() {
     private lateinit var wm: WindowManager
     private lateinit var lp: WindowManager.LayoutParams
     private var root: LinearLayout? = null
-    private lateinit var ball: TextView
+    private lateinit var ball: ImageView
     private lateinit var panel: LinearLayout
     private lateinit var title: TextView
-    private lateinit var pauseBtn: TextView
+    private lateinit var pauseBtn: IconLabel
     private lateinit var listBox: LinearLayout
     private val listener: () -> Unit = { refresh() }
 
@@ -53,8 +54,7 @@ class OverlayService : Service() {
     private fun build() {
         val c = this
         val r = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
-        ball = Ui.text(c, "SN", 14f, Pal.btnText, true).apply {
-            gravity = Gravity.CENTER
+        ball = Icons.view(c, Ic.SIGNAL, 26, 0xFFFFFFFF.toInt()).apply {
             layoutParams = LinearLayout.LayoutParams(Ui.dp(c, 48), Ui.dp(c, 48))
         }
         panel = LinearLayout(c).apply {
@@ -66,7 +66,7 @@ class OverlayService : Service() {
         }
         title = Ui.text(c, "", 14f, Pal.text, true)
         panel.addView(title)
-        pauseBtn = Ui.button(c, "暂停", false).apply { textSize = 14f }
+        pauseBtn = Ui.iconButton(c, Ic.PAUSE, "暂停")
         pauseBtn.layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(c, 8) }
         pauseBtn.setOnClickListener { State.shaper.paused = !State.shaper.paused; State.notifyChanged() }
         panel.addView(pauseBtn)
@@ -76,7 +76,7 @@ class OverlayService : Service() {
             addView(listBox)
             layoutParams = LinearLayout.LayoutParams(-1, Ui.dp(c, 200))
         })
-        val stop = Ui.button(c, "停止测试", false).apply { textSize = 14f; setTextColor(Pal.danger) }
+        val stop = Ui.iconButton(c, Ic.STOP, "停止测试", false, Pal.danger)
         stop.layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(c, 8) }
         stop.setOnClickListener {
             startService(Intent(c, WeakVpnService::class.java).setAction(WeakVpnService.ACTION_STOP))
@@ -110,11 +110,13 @@ class OverlayService : Service() {
         ball.background = Ui.rect(c, if (paused) Pal.warn else Pal.ok, 24)
         title.text = (if (paused) "已暂停 · " else "") + Store.current().name
         pauseBtn.text = if (paused) "继续整形" else "暂停(直通)"
+        pauseBtn.setIcon(if (paused) Ic.PLAY else Ic.PAUSE, Pal.text)
         listBox.removeAllViews()
         for (p in Store.profiles()) {
             val sel = p.id == Store.selectedId
-            val t = Ui.text(c, (if (sel) "● " else "○ ") + p.name, 14f,
+            val t = Ui.text(c, p.name, 14f,
                 if (sel) Pal.accent else Pal.text, sel).apply {
+                Ui.withIcon(this, if (sel) Ic.RADIO_ON else Ic.RADIO_OFF, if (sel) Pal.accent else Pal.sub, 16)
                 setPadding(0, Ui.dp(c, 8), 0, Ui.dp(c, 8))
                 setOnClickListener {
                     Store.selectedId = p.id

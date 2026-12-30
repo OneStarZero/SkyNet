@@ -81,7 +81,7 @@ class ConfigEditActivity : Activity() {
             setPadding(dp(14), Ui.statusBarHeight(this@ConfigEditActivity) + dp(6), dp(14), dp(10))
         }
         val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val back = Ui.text(this, "←", 24f, Pal.text, true).apply { setPadding(dp(4), dp(6), dp(16), dp(6)) }
+        val back = Icons.view(this, Ic.BACK, 24, Pal.text).apply { setPadding(dp(4), dp(6), dp(16), dp(6)) }
         back.setOnClickListener { finish() }
         bar.addView(back)
         bar.addView(Ui.text(this, if (editId != null) "编辑配置" else "新建配置", 22f, Pal.text, true))
@@ -134,15 +134,13 @@ class ConfigEditActivity : Activity() {
 
         val btns = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         if (editId != null) {
-            val del = Ui.button(this, "删除", false).apply { setTextColor(Pal.danger) }
+            val del = Ui.iconButton(this, Ic.TRASH, "删除", false, Pal.danger)
             del.setOnClickListener { confirmDelete() }
             Ui.press(del)
             btns.addView(del, lp(0, dp(50), 1f))
         }
-        val save = TextView(this).apply {
-            gravity = Gravity.CENTER; textSize = 16f; text = "保存"
-            typeface = android.graphics.Typeface.DEFAULT_BOLD
-            setTextColor(0xFFFFFFFF.toInt())
+        val save = IconLabel(this, 16f).apply {
+            text = "保存"; setTextColor(0xFFFFFFFF.toInt()); setIcon(Ic.CHECK, 0xFFFFFFFF.toInt(), 20)
             background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(Pal.startA, Pal.startB))
                 .apply { cornerRadius = dp(16).toFloat() }
         }
