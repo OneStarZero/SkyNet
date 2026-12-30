@@ -23,6 +23,9 @@ import com.onestar.weaknet.data.Profile
 import com.onestar.weaknet.data.Store
 import com.onestar.weaknet.net.State
 import com.onestar.weaknet.net.WeakVpnService
+import com.onestar.weaknet.update.UpdateChecker
+import com.onestar.weaknet.update.UpdateDialog
+import com.onestar.weaknet.update.UpdateResult
 
 class MainActivity : Activity() {
     private val REQ_VPN = 1001
@@ -48,6 +51,16 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         Store.init(this)
         rebuild()
+        if (savedInstanceState == null && Store.autoUpdate) checkUpdateOnLaunch()
+    }
+
+    private fun checkUpdateOnLaunch() {
+        Thread {
+            val r = UpdateChecker.check(UpdateChecker.version(this))
+            if (r is UpdateResult.Success && r.info.hasUpdate && r.info.latestTag != Store.ignoredVersion) {
+                runOnUiThread { if (!isFinishing && !isDestroyed) UpdateDialog.show(this, r.info) }
+            }
+        }.start()
     }
 
     private fun rebuild() {

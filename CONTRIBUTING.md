@@ -22,7 +22,7 @@ gradle assembleRelease --no-daemon
 - 纯 Kotlin,不引入第三方依赖;体积是本项目的目标之一。
 - 界面由代码构建,图标用 `Icons.kt` 绘制,不添加布局 XML 与位图图标。
 - 颜色统一从 `Pal` 取,支持深浅两套主题。
-- 不要改动 `gradle.properties` 里的 `VERSION_*`,版本号由维护者在发布时统一调整。
+- 不要改动 `version.properties`,版本号由维护者在发布时统一调整。
 - 提交信息建议使用 `feat:`、`fix:`、`docs:`、`ci:`、`refactor:` 前缀。
 
 ## 提交流程

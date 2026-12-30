@@ -16,6 +16,9 @@ import android.widget.Switch
 import android.widget.Toast
 import com.onestar.weaknet.data.Store
 import com.onestar.weaknet.net.State
+import com.onestar.weaknet.update.UpdateChecker
+import com.onestar.weaknet.update.UpdateDialog
+import com.onestar.weaknet.update.UpdateResult
 
 class SettingsActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -86,7 +89,7 @@ class SettingsActivity : Activity() {
         root.addView(bar)
 
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val ver = Updater.version(this)
+        val ver = UpdateChecker.version(this)
         val pcapDir = externalCacheDir?.absolutePath ?: "Android/data/$packageName/cache"
 
         col.addView(section("外观"))
@@ -109,8 +112,9 @@ class SettingsActivity : Activity() {
         col.addView(section("关于"))
         col.addView(card(
             row("检查更新", "当前版本 $ver", Icons.view(this, Ic.CHEVRON, 18, Pal.sub)) { checkUpdate() },
-            row("项目地址", "github.com/${Updater.REPO}", Icons.view(this, Ic.OPEN, 18, Pal.sub)) {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Updater.REPO_URL)))
+            row("启动时检查更新", "打开应用时自动检查,有新版本时弹窗提示", sw(Store.autoUpdate) { Store.autoUpdate = it }, null),
+            row("项目地址", "github.com/${UpdateChecker.REPO}", Icons.view(this, Ic.OPEN, 18, Pal.sub)) {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(UpdateChecker.REPO_URL)))
             },
             row("版本", "v$ver", null, null),
             row("版权与许可", "© 2026 OneStarZero · MIT", null, null)
@@ -151,17 +155,18 @@ class SettingsActivity : Activity() {
 
     private fun checkUpdate() {
         Toast.makeText(this, "正在检查更新…", Toast.LENGTH_SHORT).show()
-        Updater.check(this) { r ->
-            when (r.status) {
-                2 -> AlertDialog.Builder(this, Ui.dlg())
-                    .setTitle("发现新版本 ${r.tag}")
-                    .setMessage(if (r.notes.length > 600) r.notes.substring(0, 600) + "…" else r.notes.ifEmpty { "暂无更新说明" })
-                    .setPositiveButton("前往下载") { _, _ -> startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(r.url))) }
-                    .setNegativeButton("稍后", null).show()
-                1 -> Toast.makeText(this, "已是最新版本", Toast.LENGTH_SHORT).show()
-                3 -> Toast.makeText(this, "仓库暂无发布版本", Toast.LENGTH_SHORT).show()
-                else -> Toast.makeText(this, "检查失败,请检查网络", Toast.LENGTH_SHORT).show()
+        Thread {
+            val r = UpdateChecker.check(UpdateChecker.version(this))
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                when (r) {
+                    is UpdateResult.Success ->
+                        if (r.info.hasUpdate) UpdateDialog.show(this, r.info)
+                        else Toast.makeText(this, "已是最新版本 ${r.info.currentVersion}", Toast.LENGTH_SHORT).show()
+                    is UpdateResult.Error ->
+                        Toast.makeText(this, "检查失败:${r.message}", Toast.LENGTH_SHORT).show()
+                }
             }
-        }
+        }.start()
     }
 }

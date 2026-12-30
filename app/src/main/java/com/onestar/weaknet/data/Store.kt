@@ -44,6 +44,14 @@ object Store {
         get() = sp.getBoolean("info", true)
         set(v) { sp.edit().putBoolean("info", v).apply() }
 
+    var autoUpdate: Boolean
+        get() = sp.getBoolean("autoUpdate", true)
+        set(v) { sp.edit().putBoolean("autoUpdate", v).apply() }
+
+    var ignoredVersion: String
+        get() = sp.getString("ignoredVersion", "") ?: ""
+        set(v) { sp.edit().putString("ignoredVersion", v).apply() }
+
     var pcapOn: Boolean
         get() = sp.getBoolean("pcap", false)
         set(v) { sp.edit().putBoolean("pcap", v).apply() }

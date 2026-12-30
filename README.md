@@ -65,7 +65,7 @@
 
 ### 检查更新
 
-设置页的"检查更新"会读取本仓库最新 Release 的版本号,与当前版本比较,有新版本时弹出更新说明和下载入口。仓库需要是公开的,并且至少发布过一个 Release,否则会提示"仓库暂无发布版本"。
+应用启动时会自动检查本仓库最新的 Release,有新版本时弹窗显示更新日志:日志在一个固定高度的框里,过长可滚动;"更新"和"忽略"按钮固定在框的下方。点"忽略"后启动时不再提示该版本。设置页可以关闭启动时检查,也可以手动检查更新。仓库需要是公开的,并且至少发布过一个 Release。
 
 ### 其他设置
 
@@ -107,7 +107,7 @@ gradle assembleRelease --no-daemon
 
 ### 版本号
 
-版本集中在 `gradle.properties`:`VERSION_MAJOR`、`VERSION_MINOR`、`VERSION_PATCH` 与 `VERSION_SUFFIX` 拼成版本名(如 `0.0.2`),`VERSION_CODE` 是纯数字的构建号,每次发布必须递增,否则用户无法覆盖安装。
+版本集中在根目录的 `version.properties`:`VERSION_MAJOR`、`VERSION_MINOR`、`VERSION_PATCH` 与 `VERSION_SUFFIX` 拼成版本名(如 `0.0.2`),`VERSION_CODE` 是纯数字的构建号,每次发布必须递增,否则用户无法覆盖安装。
 
 ### Termux 本地签名
 
@@ -134,14 +134,16 @@ apksigner verify -v SkyNet.apk
 
 ### 发布新版本
 
-用带说明的标签触发。工作流会自动创建 Release,标题为"版本号 + 标签说明",并附上已签名的 APK:
+1. 修改 `version.properties` 里的版本号和 `VERSION_CODE`(构建号必须递增)。
+2. 在 `docs/release/` 下新建与标签同名的说明文件,如 `v0.0.1.md`(没有则自动生成说明)。
+3. 提交后用带说明的标签触发:
 
 ```bash
 git tag -a v0.0.1 -m "First Version"
 git push origin v0.0.1
 ```
 
-上面的例子会得到名为 `0.0.1 First Version` 的 Release。标签里的版本号会与应用内的 `versionName` 比较,用于"检查更新"的判断。
+工作流会先核对标签与 `version.properties` 是否一致,不一致直接失败;随后构建、签名,创建名为 `0.0.1 First Version` 的 Release,附上 APK 和 `SHA256SUMS`。同名 Release 已存在时会被替换。
 
 ## 项目结构
 
