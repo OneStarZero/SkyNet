@@ -28,6 +28,7 @@ class TunEngine(private val vpn: VpnService, pfd: ParcelFileDescriptor, private 
     companion object {
         const val FIN = 1; const val SYN = 2; const val RST = 4; const val PSH = 8; const val ACK = 16
         const val MSS = 1360
+        const val P_TCP = 1; const val P_UDP = 2; const val P_DNS = 4
     }
 
     fun start() {
@@ -69,7 +70,6 @@ class TunEngine(private val vpn: VpnService, pfd: ParcelFileDescriptor, private 
 
     private fun handle(b: ByteArray, n: Int) {
         if ((b[0].toInt() ushr 4) != 4) return
-        if (shaper.blocked()) return
         val ihl = (b[0].toInt() and 0x0F) * 4
         val proto = b[9].toInt() and 0xFF
         val total = minOf(Pkt.u16(b, 2), n)
@@ -93,13 +93,16 @@ class TunEngine(private val vpn: VpnService, pfd: ParcelFileDescriptor, private 
         if ((flags and RST) != 0) { f?.close(); return }
         if ((flags and SYN) != 0 && (flags and ACK) == 0) {
             if (f == null) {
+                if (shaper.matches(P_TCP, dst) && shaper.blockedDir(true)) return
                 val nf = TcpFlow(key, src, sp, dst, dp, seq)
                 tcp[key] = nf
                 pool.execute { nf.connect() }
             }
             return
         }
-        f?.onPacket(seq, ack, flags, wnd, b, payOff, if (payLen > 0) payLen else 0)
+        if (f == null) return
+        if (f.on() && shaper.blockedDir(true)) return
+        f.onPacket(seq, ack, flags, wnd, b, payOff, if (payLen > 0) payLen else 0)
     }
 
     private inner class TcpFlow(
@@ -119,14 +122,19 @@ class TunEngine(private val vpn: VpnService, pfd: ParcelFileDescriptor, private 
         private var serverFin = false
         private var clientFin = false
 
-        private fun release(up: Boolean, bytes: Int): Long = synchronized(this) {
-            val now = System.currentTimeMillis()
-            var t = now + shaper.delay(up)
-            if (shaper.lost(up)) t += shaper.rtoPenalty()
-            val nf = if (up) nextUp else nextDown
-            val end = maxOf(t, nf) + shaper.serialMs(up, bytes)
-            if (up) nextUp = end else nextDown = end
-            maxOf(0L, end - now)
+        fun on(): Boolean = shaper.matches(P_TCP, sIp)
+
+        private fun release(up: Boolean, bytes: Int): Long {
+            if (!on()) return 0L
+            synchronized(this) {
+                val now = System.currentTimeMillis()
+                var t = now + shaper.delay(up)
+                if (shaper.lost(up)) t += shaper.rtoPenalty()
+                val nf = if (up) nextUp else nextDown
+                val end = maxOf(t, nf) + shaper.serialMs(up, bytes)
+                if (up) nextUp = end else nextDown = end
+                return maxOf(0L, end - now)
+            }
         }
 
         private fun send(seq: Int, ack: Int, flags: Int, pl: ByteArray?, off: Int, len: Int) {
@@ -164,7 +172,7 @@ class TunEngine(private val vpn: VpnService, pfd: ParcelFileDescriptor, private 
                     val len = minOf(MSS, n - off)
                     val d = release(false, len)
                     if (d > 0) Thread.sleep(d)
-                    while (!closed && shaper.blocked()) Thread.sleep(100)
+                    while (!closed && on() && shaper.blockedDir(false)) Thread.sleep(100)
                     while (!closed && (serverSeq - clientAck).toLong().and(0xFFFFFFFFL) + len > clientWnd) Thread.sleep(10)
                     if (closed) return
                     send(serverSeq, clientNext, PSH or ACK, arr, off, len)
@@ -234,8 +242,9 @@ class TunEngine(private val vpn: VpnService, pfd: ParcelFileDescriptor, private 
         val len = total - t - 8
         if (len < 0) return
         val key = "$sp>${ipStr(dst)}:$dp"
+        val bit = if (dp == 53) P_DNS else P_UDP
         val f = udp[key] ?: run {
-            val nf = try { UdpFlow(key, src, sp, dst, dp) } catch (e: Exception) { return }
+            val nf = try { UdpFlow(key, src, sp, dst, dp, bit) } catch (e: Exception) { return }
             udp[key] = nf
             pool.execute { nf.readLoop() }
             nf
@@ -243,7 +252,8 @@ class TunEngine(private val vpn: VpnService, pfd: ParcelFileDescriptor, private 
         f.up(b.copyOfRange(t + 8, t + 8 + len))
     }
 
-    private inner class UdpFlow(val key: String, val cIp: ByteArray, val cPort: Int, val sIp: ByteArray, val sPort: Int) {
+    private inner class UdpFlow(val key: String, val cIp: ByteArray, val cPort: Int, val sIp: ByteArray, val sPort: Int, val bit: Int) {
+        fun on(): Boolean = shaper.matches(bit, sIp)
         private val ch: DatagramChannel = DatagramChannel.open()
         @Volatile var lastActive = System.currentTimeMillis()
         @Volatile var closed = false
@@ -255,8 +265,12 @@ class TunEngine(private val vpn: VpnService, pfd: ParcelFileDescriptor, private 
 
         fun up(data: ByteArray) {
             lastActive = System.currentTimeMillis()
-            if (shaper.lost(true)) return
-            val d = shaper.delay(true) + shaper.serialMs(true, data.size)
+            var d = 0L
+            if (on()) {
+                val h = shaper.udpHold(true)
+                if (h < 0 || shaper.lost(true)) return
+                d = h + shaper.delay(true) + shaper.serialMs(true, data.size)
+            }
             sched.schedule({ try { ch.write(ByteBuffer.wrap(data)) } catch (_: Exception) {} }, d, TimeUnit.MILLISECONDS)
         }
 
@@ -268,9 +282,13 @@ class TunEngine(private val vpn: VpnService, pfd: ParcelFileDescriptor, private 
                 if (n < 0) break
                 if (n == 0) continue
                 lastActive = System.currentTimeMillis()
-                if (shaper.blocked() || shaper.lost(false)) continue
+                var d = 0L
+                if (on()) {
+                    val h = shaper.udpHold(false)
+                    if (h < 0 || shaper.lost(false)) continue
+                    d = h + shaper.delay(false) + shaper.serialMs(false, n)
+                }
                 val data = buf.array().copyOf(n)
-                val d = shaper.delay(false) + shaper.serialMs(false, n)
                 val pkt = Pkt.udp(sIp, cIp, sPort, cPort, data, 0, n)
                 try { sched.schedule({ writeTun(pkt) }, d, TimeUnit.MILLISECONDS) } catch (_: Exception) {}
             }

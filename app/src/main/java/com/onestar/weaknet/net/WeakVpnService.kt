@@ -28,14 +28,14 @@ class WeakVpnService : VpnService() {
             .addAddress("10.8.0.2", 32).addRoute("0.0.0.0", 0)
             .addDnsServer("223.5.5.5").addDnsServer("114.114.114.114")
         try { b.addAddress("fd00:8::2", 128); b.addRoute("::", 0) } catch (_: Exception) {}
-        val pkg = Store.targetPkg
         var scoped = false
-        if (pkg != null) {
+        for (pkg in Store.pkgList()) {
             try { b.addAllowedApplication(pkg); scoped = true } catch (_: PackageManager.NameNotFoundException) {}
         }
         if (!scoped) { try { b.addDisallowedApplication(packageName) } catch (_: Exception) {} }
         val fd = b.establish() ?: return
         pfd = fd
+        State.shaper.setIps(Store.ips)
         State.shaper.setProfile(Store.current())
         State.shaper.paused = false
         engine = TunEngine(this, fd, State.shaper).also { it.start() }

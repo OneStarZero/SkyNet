@@ -10,7 +10,6 @@ import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import com.onestar.weaknet.R
 import com.onestar.weaknet.data.Store
 import com.onestar.weaknet.net.State
 import com.onestar.weaknet.net.WeakVpnService
@@ -54,30 +53,30 @@ class OverlayService : Service() {
     private fun build() {
         val c = this
         val r = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
-        ball = Ui.text(c, "SN", 14f, Ui.col(c, R.color.bg_top), true).apply {
+        ball = Ui.text(c, "SN", 14f, Pal.btnText, true).apply {
             gravity = Gravity.CENTER
             layoutParams = LinearLayout.LayoutParams(Ui.dp(c, 48), Ui.dp(c, 48))
         }
         panel = LinearLayout(c).apply {
             orientation = LinearLayout.VERTICAL
-            background = Ui.rect(c, Ui.col(c, R.color.card), 22, Ui.col(c, R.color.card_stroke))
+            background = Ui.rect(c, Pal.card, 22, Pal.stroke)
             setPadding(Ui.dp(c, 14), Ui.dp(c, 12), Ui.dp(c, 14), Ui.dp(c, 12))
             visibility = View.GONE
             layoutParams = LinearLayout.LayoutParams(Ui.dp(c, 240), -2).apply { topMargin = Ui.dp(c, 8) }
         }
-        title = Ui.text(c, "", 14f, Ui.col(c, R.color.text_primary), true)
+        title = Ui.text(c, "", 14f, Pal.text, true)
         panel.addView(title)
         pauseBtn = Ui.button(c, "暂停", false).apply { textSize = 14f }
         pauseBtn.layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(c, 8) }
         pauseBtn.setOnClickListener { State.shaper.paused = !State.shaper.paused; State.notifyChanged() }
         panel.addView(pauseBtn)
-        panel.addView(Ui.text(c, "切换模板", 12f, Ui.col(c, R.color.text_secondary)).apply { setPadding(0, Ui.dp(c, 8), 0, Ui.dp(c, 4)) })
+        panel.addView(Ui.text(c, "切换模板", 12f, Pal.sub).apply { setPadding(0, Ui.dp(c, 8), 0, Ui.dp(c, 4)) })
         listBox = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         panel.addView(ScrollView(c).apply {
             addView(listBox)
             layoutParams = LinearLayout.LayoutParams(-1, Ui.dp(c, 200))
         })
-        val stop = Ui.button(c, "停止测试", false).apply { textSize = 14f; setTextColor(Ui.col(c, R.color.danger)) }
+        val stop = Ui.button(c, "停止测试", false).apply { textSize = 14f; setTextColor(Pal.danger) }
         stop.layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(c, 8) }
         stop.setOnClickListener {
             startService(Intent(c, WeakVpnService::class.java).setAction(WeakVpnService.ACTION_STOP))
@@ -108,14 +107,14 @@ class OverlayService : Service() {
     private fun refresh() {
         val c = this
         val paused = State.shaper.paused
-        ball.background = Ui.rect(c, Ui.col(c, if (paused) R.color.warn else R.color.ok), 24)
+        ball.background = Ui.rect(c, if (paused) Pal.warn else Pal.ok, 24)
         title.text = (if (paused) "已暂停 · " else "") + Store.current().name
         pauseBtn.text = if (paused) "继续整形" else "暂停(直通)"
         listBox.removeAllViews()
         for (p in Store.profiles()) {
             val sel = p.id == Store.selectedId
             val t = Ui.text(c, (if (sel) "● " else "○ ") + p.name, 14f,
-                Ui.col(c, if (sel) R.color.accent else R.color.text_primary), sel).apply {
+                if (sel) Pal.accent else Pal.text, sel).apply {
                 setPadding(0, Ui.dp(c, 8), 0, Ui.dp(c, 8))
                 setOnClickListener {
                     Store.selectedId = p.id

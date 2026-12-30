@@ -12,12 +12,26 @@ object Store {
     }
 
     var selectedId: String
-        get() = sp.getString("sel", "normal") ?: "normal"
+        get() = sp.getString("sel", "loss100") ?: "loss100"
         set(v) { sp.edit().putString("sel", v).apply() }
 
-    var targetPkg: String?
-        get() = sp.getString("pkg", null)
-        set(v) { sp.edit().putString("pkg", v).apply() }
+    var pkgs: String
+        get() = sp.getString("pkgs", "") ?: ""
+        set(v) { sp.edit().putString("pkgs", v).apply() }
+
+    fun pkgList(): List<String> = pkgs.split("|").filter { it.isNotBlank() }
+
+    var ips: String
+        get() = sp.getString("ips", "") ?: ""
+        set(v) { sp.edit().putString("ips", v).apply() }
+
+    var dark: Boolean
+        get() = sp.getBoolean("dark", true)
+        set(v) { sp.edit().putBoolean("dark", v).apply() }
+
+    var overlayOn: Boolean
+        get() = sp.getBoolean("overlay", true)
+        set(v) { sp.edit().putBoolean("overlay", v).apply() }
 
     fun custom(): Profile {
         val s = sp.getString("custom", null) ?: return Presets.customDefault
