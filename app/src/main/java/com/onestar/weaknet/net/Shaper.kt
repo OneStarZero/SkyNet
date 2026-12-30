@@ -5,7 +5,8 @@ import com.onestar.weaknet.data.Profile
 import java.util.Random
 
 class Shaper {
-    @Volatile var profile: Profile = Presets.all[0]
+     @Volatile var profile: Profile = Presets.all[0]
+        private set
     @Volatile var paused = false
     @Volatile private var epoch = System.currentTimeMillis()
     private val rnd = Random()
