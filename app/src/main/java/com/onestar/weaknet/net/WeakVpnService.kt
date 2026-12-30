@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.net.VpnService
 import android.os.ParcelFileDescriptor
 import com.onestar.weaknet.data.Store
+import com.onestar.weaknet.ui.InfoOverlayService
 import com.onestar.weaknet.ui.OverlayService
 
 class WeakVpnService : VpnService() {
@@ -29,7 +30,7 @@ class WeakVpnService : VpnService() {
             .addDnsServer("223.5.5.5").addDnsServer("114.114.114.114")
         try { b.addAddress("fd00:8::2", 128); b.addRoute("::", 0) } catch (_: Exception) {}
         var scoped = false
-        for (pkg in Store.pkgList()) {
+        for (pkg in Store.scopedPkgs()) {
             try { b.addAllowedApplication(pkg); scoped = true } catch (_: PackageManager.NameNotFoundException) {}
         }
         if (!scoped) { try { b.addDisallowedApplication(packageName) } catch (_: Exception) {} }
@@ -38,7 +39,13 @@ class WeakVpnService : VpnService() {
         State.shaper.setIps(Store.ips)
         State.shaper.setProfile(Store.current())
         State.shaper.paused = false
-        engine = TunEngine(this, fd, State.shaper).also { it.start() }
+        State.resetStats()
+        var pcap: PcapWriter? = null
+        if (Store.pcapOn) {
+            val dir = externalCacheDir
+            if (dir != null) { try { pcap = PcapWriter(dir) } catch (_: Exception) {} }
+        }
+        engine = TunEngine(this, fd, State.shaper, pcap).also { it.start() }
         State.running = true
         State.notifyChanged()
     }
@@ -49,6 +56,7 @@ class WeakVpnService : VpnService() {
         pfd = null
         State.running = false
         stopService(Intent(this, OverlayService::class.java))
+        stopService(Intent(this, InfoOverlayService::class.java))
         State.notifyChanged()
     }
 

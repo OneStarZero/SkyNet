@@ -1,5 +1,8 @@
 # SkyNetwork
 
-基于 VpnService + 纯 Kotlin tun2socks 的 Android 弱网模拟工具。
+VpnService 弱网模拟工具。
 
-构建: `gradle assembleDebug`(或推送后由 GitHub Actions 构建)。
+构建未签名包: `gradle assembleRelease`
+产物: `app/build/outputs/apk/release/app-release-unsigned.apk`
+
+签名: `apksigner sign --ks my.jks --out SkyNetwork.apk app-release-unsigned.apk`

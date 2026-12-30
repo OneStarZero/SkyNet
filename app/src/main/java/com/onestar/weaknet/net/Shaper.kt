@@ -3,6 +3,7 @@ package com.onestar.weaknet.net
 import com.onestar.weaknet.data.Presets
 import com.onestar.weaknet.data.Profile
 import java.util.Random
+import kotlin.math.ln
 
 class Shaper {
     @Volatile var profile: Profile = Presets.all[0]
@@ -11,6 +12,7 @@ class Shaper {
     @Volatile private var epoch = System.currentTimeMillis()
     @Volatile private var ipRules: List<IntArray> = emptyList()
     private val rnd = Random()
+    private val geBad = BooleanArray(2)
 
     fun setProfile(p: Profile) { profile = p; epoch = System.currentTimeMillis() }
 
@@ -62,8 +64,9 @@ class Shaper {
 
     fun blockedDir(up: Boolean): Boolean {
         if (paused) return false
-        if (rate(up) >= 100) return true
-        return inLossWindow(up)
+        val b = rate(up) >= 100 || inLossWindow(up)
+        if (b) State.dropped.incrementAndGet()
+        return b
     }
 
     fun udpHold(up: Boolean): Long {
@@ -78,14 +81,35 @@ class Shaper {
         val p = profile
         val base = if (up) p.delayUp else p.delayDown
         val jit = if (up) p.jitterUp else p.jitterDown
-        val j = if (jit > 0) rnd.nextInt(2 * jit + 1) - jit else 0
-        return maxOf(0, base + j).toLong()
+        var d = base.toDouble()
+        if (jit > 0) {
+            d += when (p.delayModel) {
+                1 -> rnd.nextGaussian() * jit / 2.0
+                2 -> minOf(jit * 8.0, -ln(1.0 - rnd.nextDouble()) * jit)
+                else -> (rnd.nextInt(2 * jit + 1) - jit).toDouble()
+            }
+        }
+        return maxOf(0.0, d).toLong()
     }
 
+    @Synchronized
     fun lost(up: Boolean): Boolean {
         if (paused) return false
         val pc = rate(up)
-        return pc in 1..99 && rnd.nextInt(100) < pc
+        if (pc < 1 || pc > 99) return false
+        if (profile.lossModel == 1) {
+            val i = if (up) 0 else 1
+            val pBG = 0.25
+            val p = pc / 100.0
+            val pGB = minOf(1.0, p * pBG / (1.0 - p))
+            if (geBad[i]) { if (rnd.nextDouble() < pBG) geBad[i] = false }
+            else { if (rnd.nextDouble() < pGB) geBad[i] = true }
+            if (geBad[i]) State.dropped.incrementAndGet()
+            return geBad[i]
+        }
+        val hit = rnd.nextInt(100) < pc
+        if (hit) State.dropped.incrementAndGet()
+        return hit
     }
 
     fun serialMs(up: Boolean, bytes: Int): Long {
