@@ -91,7 +91,7 @@ class MainActivity : Activity() {
 
         val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        titles.addView(Ui.text(this, "SkyNetwork", 24f, Pal.text, true))
+        titles.addView(Ui.text(this, "SkyNet", 24f, Pal.text, true))
         titles.addView(Ui.text(this, "弱网模拟 · 本地 VPN", 12f, Pal.sub))
         head.addView(Icons.view(this, Ic.LOGO, 34, 0).apply { setPadding(0, 0, dp(10), 0) })
         head.addView(titles, lp(0, -2, 1f))

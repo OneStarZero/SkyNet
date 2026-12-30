@@ -5,6 +5,7 @@ import android.app.AlertDialog
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.net.Uri
+import android.provider.Settings
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -14,6 +15,7 @@ import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.Toast
 import com.onestar.weaknet.data.Store
+import com.onestar.weaknet.net.State
 
 class SettingsActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -98,9 +100,9 @@ class SettingsActivity : Activity() {
 
         col.addView(section("测试"))
         col.addView(card(
-            row("控制悬浮窗", "测试时显示可暂停、切换模板的悬浮窗(下次测试生效)", sw(Store.overlayOn) { Store.overlayOn = it }, null),
-            row("信息悬浮窗", "实时显示当前模板、上下行速率和丢弃包数(下次测试生效)", sw(Store.infoOn) { Store.infoOn = it }, null),
-            row("网络抓包", "保存为 pcap:$pcapDir\n可能影响性能,不需要请关闭(下次测试生效)", sw(Store.pcapOn) { Store.pcapOn = it }, null),
+            row("控制悬浮窗", "显示可暂停、切换模板的悬浮窗,开关实时生效", sw(Store.overlayOn) { Store.overlayOn = it; liveService(OverlayService::class.java, it) }, null),
+            row("信息悬浮窗", "实时显示当前模板参数、速率和丢弃包数", sw(Store.infoOn) { Store.infoOn = it; liveService(InfoOverlayService::class.java, it) }, null),
+            row("网络抓包", "保存为 pcap:$pcapDir\n可能影响性能,不需要请关闭", sw(Store.pcapOn) { Store.pcapOn = it; if (State.running) State.setPcap(it, externalCacheDir) }, null),
             row("IP 列表", "仅对列表内的 IP 生效,留空为全部", Icons.view(this, Ic.CHEVRON, 18, Pal.sub)) { ipDialog() }
         ))
 
@@ -110,13 +112,26 @@ class SettingsActivity : Activity() {
             row("项目地址", "github.com/${Updater.REPO}", Icons.view(this, Ic.OPEN, 18, Pal.sub)) {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Updater.REPO_URL)))
             },
-            row("版本", "v$ver", null, null)
+            row("版本", "v$ver", null, null),
+            row("版权与许可", "© 2026 OneStarZero · MIT", null, null)
         ))
 
         val sv = ScrollView(this).apply { isVerticalScrollBarEnabled = false }
         sv.addView(col)
         root.addView(sv, lp(-1, 0, 1f))
         return root
+    }
+
+    private fun liveService(cls: Class<*>, on: Boolean) {
+        if (!State.running) return
+        if (on) {
+            if (!Settings.canDrawOverlays(this)) {
+                Toast.makeText(this, "请先授予悬浮窗权限", Toast.LENGTH_SHORT).show()
+                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                return
+            }
+            startService(Intent(this, cls))
+        } else stopService(Intent(this, cls))
     }
 
     private fun ipDialog() {
@@ -126,7 +141,11 @@ class SettingsActivity : Activity() {
             setPadding(dp(20), dp(12), dp(20), dp(12))
         }
         AlertDialog.Builder(this, Ui.dlg()).setTitle("IP 列表").setView(et)
-            .setPositiveButton("保存") { _, _ -> Store.ips = et.text.toString().trim() }
+            .setPositiveButton("保存") { _, _ ->
+                Store.ips = et.text.toString().trim()
+                State.shaper.setIps(Store.ips)
+                State.notifyChanged()
+            }
             .setNegativeButton("取消", null).show()
     }
 

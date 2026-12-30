@@ -25,7 +25,7 @@ class WeakVpnService : VpnService() {
 
     private fun startVpn() {
         if (State.running) return
-        val b = Builder().setSession("SkyNetwork").setMtu(1500)
+        val b = Builder().setSession("SkyNet").setMtu(1500)
             .addAddress("10.8.0.2", 32).addRoute("0.0.0.0", 0)
             .addDnsServer("223.5.5.5").addDnsServer("114.114.114.114")
         try { b.addAddress("fd00:8::2", 128); b.addRoute("::", 0) } catch (_: Exception) {}
@@ -40,18 +40,15 @@ class WeakVpnService : VpnService() {
         State.shaper.setProfile(Store.current())
         State.shaper.paused = false
         State.resetStats()
-        var pcap: PcapWriter? = null
-        if (Store.pcapOn) {
-            val dir = externalCacheDir
-            if (dir != null) { try { pcap = PcapWriter(dir) } catch (_: Exception) {} }
-        }
-        engine = TunEngine(this, fd, State.shaper, pcap).also { it.start() }
+        State.setPcap(Store.pcapOn, externalCacheDir)
+        engine = TunEngine(this, fd, State.shaper).also { it.start() }
         State.running = true
         State.notifyChanged()
     }
 
     private fun stopVpn() {
         engine?.stop(); engine = null
+        State.setPcap(false, null)
         try { pfd?.close() } catch (_: Exception) {}
         pfd = null
         State.running = false

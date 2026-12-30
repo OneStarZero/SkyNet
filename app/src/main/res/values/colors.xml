@@ -4,11 +4,6 @@
     <color name="card">#152340</color>
     <color name="card_stroke">#2A3B5C</color>
     <color name="accent">#4DA3FF</color>
-    <color name="primary_btn">#5B9DB8</color>
     <color name="text_primary">#FFFFFF</color>
     <color name="text_secondary">#8FA3C0</color>
-    <color name="ok">#3DDC84</color>
-    <color name="warn">#F5B642</color>
-    <color name="info">#35D0C0</color>
-    <color name="danger">#FF6B6B</color>
 </resources>

@@ -1,0 +1,17 @@
+name: 功能建议
+description: 提出一个新想法
+labels: [enhancement]
+body:
+  - type: textarea
+    id: scene
+    attributes:
+      label: 使用场景
+      description: 你想解决什么问题
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: 期望的做法
+    validations:
+      required: true

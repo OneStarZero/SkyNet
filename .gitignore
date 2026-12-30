@@ -1,6 +1,20 @@
 .gradle/
 build/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
 *.iml
 .idea/
-local.properties
+.DS_Store
+
+# 密钥与产物
+*.jks
+*.keystore
+*.p12
+*.pfx
 *.apk
+*.aab
+*.idsig
+*.pcap
+keystore.properties

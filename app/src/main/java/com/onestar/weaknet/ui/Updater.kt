@@ -8,7 +8,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 object Updater {
-    const val REPO = "OneStarZero/SkyNetwork"
+    const val REPO = "OneStarZero/SkyNet"
     const val REPO_URL = "https://github.com/$REPO"
 
     class Res(val status: Int, val tag: String = "", val notes: String = "", val url: String = "")
@@ -39,7 +39,7 @@ object Updater {
                 val conn = URL("https://api.github.com/repos/$REPO/releases/latest").openConnection() as HttpURLConnection
                 conn.connectTimeout = 8000; conn.readTimeout = 8000
                 conn.setRequestProperty("Accept", "application/vnd.github+json")
-                conn.setRequestProperty("User-Agent", "SkyNetwork")
+                conn.setRequestProperty("User-Agent", "SkyNet")
                 val code = conn.responseCode
                 if (code == 404) Res(3)
                 else if (code != 200) Res(0)

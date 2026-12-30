@@ -2,15 +2,19 @@ package com.onestar.weaknet.ui
 
 import android.app.Service
 import android.content.Intent
+import android.graphics.Outline
 import android.graphics.PixelFormat
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewOutlineProvider
 import android.view.WindowManager
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.onestar.weaknet.R
 import com.onestar.weaknet.data.Store
 import com.onestar.weaknet.net.State
 import com.onestar.weaknet.net.WeakVpnService
@@ -19,12 +23,14 @@ class OverlayService : Service() {
     private lateinit var wm: WindowManager
     private lateinit var lp: WindowManager.LayoutParams
     private var root: LinearLayout? = null
-    private lateinit var ball: ImageView
+    private lateinit var pauseIv: ImageView
+    private lateinit var chevIv: ImageView
+    private lateinit var nameBar: TextView
     private lateinit var panel: LinearLayout
-    private lateinit var title: TextView
-    private lateinit var pauseBtn: IconLabel
     private lateinit var listBox: LinearLayout
     private val listener: () -> Unit = { refresh() }
+    private val accent = 0xFF3D7BFF.toInt()
+    private val barBg = 0xE61A2742.toInt()
 
     override fun onBind(intent: Intent?) = null
 
@@ -53,39 +59,69 @@ class OverlayService : Service() {
 
     private fun build() {
         val c = this
+        val w = Ui.dp(c, 180)
         val r = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
-        ball = Icons.view(c, Ic.SIGNAL, 26, 0xFFFFFFFF.toInt()).apply {
-            layoutParams = LinearLayout.LayoutParams(Ui.dp(c, 48), Ui.dp(c, 48))
+
+        val top = LinearLayout(c).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = Ui.rect(c, barBg, 10, 0x33FFFFFF)
+            setPadding(Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 4))
         }
+        val icon = ImageView(c).apply {
+            setImageResource(R.drawable.avatar)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            clipToOutline = true
+            outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(v: View, o: Outline) { o.setOval(0, 0, v.width, v.height) }
+            }
+        }
+        top.addView(icon, LinearLayout.LayoutParams(Ui.dp(c, 40), Ui.dp(c, 40)))
+        pauseIv = Icons.view(c, Ic.PAUSE, 22, accent).apply { setPadding(Ui.dp(c, 14), Ui.dp(c, 8), Ui.dp(c, 14), Ui.dp(c, 8)) }
+        pauseIv.setOnClickListener { State.shaper.paused = !State.shaper.paused; State.notifyChanged() }
+        Ui.press(pauseIv)
+        top.addView(pauseIv, LinearLayout.LayoutParams(0, -2, 1f))
+        chevIv = Icons.view(c, Ic.CHEV_DOWN, 22, accent).apply { setPadding(Ui.dp(c, 10), Ui.dp(c, 8), Ui.dp(c, 10), Ui.dp(c, 8)) }
+        chevIv.setOnClickListener {
+            val open = panel.visibility != View.VISIBLE
+            panel.visibility = if (open) View.VISIBLE else View.GONE
+            chevIv.setImageDrawable(Icons.drawable(c, if (open) Ic.CHEV_UP else Ic.CHEV_DOWN, 22, accent))
+            wm.updateViewLayout(r, lp)
+        }
+        Ui.press(chevIv)
+        top.addView(chevIv)
+        r.addView(top, LinearLayout.LayoutParams(w, -2))
+
+        nameBar = TextView(c).apply {
+            textSize = 14f; setTextColor(0xFFFFFFFF.toInt()); maxLines = 1
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            background = Ui.rect(c, accent, 6)
+            setPadding(Ui.dp(c, 8), Ui.dp(c, 4), Ui.dp(c, 8), Ui.dp(c, 4))
+        }
+        r.addView(nameBar, LinearLayout.LayoutParams(w, -2).apply { topMargin = Ui.dp(c, 3) })
+
         panel = LinearLayout(c).apply {
             orientation = LinearLayout.VERTICAL
-            background = Ui.rect(c, Pal.card, 22, Pal.stroke)
-            setPadding(Ui.dp(c, 14), Ui.dp(c, 12), Ui.dp(c, 14), Ui.dp(c, 12))
+            background = Ui.rect(c, barBg, 10, 0x33FFFFFF)
+            setPadding(Ui.dp(c, 10), Ui.dp(c, 6), Ui.dp(c, 10), Ui.dp(c, 6))
             visibility = View.GONE
-            layoutParams = LinearLayout.LayoutParams(Ui.dp(c, 240), -2).apply { topMargin = Ui.dp(c, 8) }
         }
-        title = Ui.text(c, "", 14f, Pal.text, true)
-        panel.addView(title)
-        pauseBtn = Ui.iconButton(c, Ic.PAUSE, "暂停")
-        pauseBtn.layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(c, 8) }
-        pauseBtn.setOnClickListener { State.shaper.paused = !State.shaper.paused; State.notifyChanged() }
-        panel.addView(pauseBtn)
-        panel.addView(Ui.text(c, "切换模板", 12f, Pal.sub).apply { setPadding(0, Ui.dp(c, 8), 0, Ui.dp(c, 4)) })
         listBox = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         panel.addView(ScrollView(c).apply {
             addView(listBox)
-            layoutParams = LinearLayout.LayoutParams(-1, Ui.dp(c, 200))
-        })
-        val stop = Ui.iconButton(c, Ic.STOP, "停止测试", false, Pal.danger)
-        stop.layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(c, 8) }
+            isVerticalScrollBarEnabled = false
+        }, LinearLayout.LayoutParams(-1, Ui.dp(c, 180)))
+        val stop = Ui.iconButton(c, Ic.STOP, "停止测试", false, 0xFFFF6B6B.toInt()).apply {
+            background = Ui.rect(c, 0x22FFFFFF, 10)
+        }
         stop.setOnClickListener {
             startService(Intent(c, WeakVpnService::class.java).setAction(WeakVpnService.ACTION_STOP))
         }
-        panel.addView(stop)
-        r.addView(ball); r.addView(panel)
+        panel.addView(stop, LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(c, 6) })
+        r.addView(panel, LinearLayout.LayoutParams(w, -2).apply { topMargin = Ui.dp(c, 3) })
 
         var sx = 0; var sy = 0; var tx = 0f; var ty = 0f; var moved = false
-        ball.setOnTouchListener { _, e ->
+        val drag = View.OnTouchListener { _, e ->
             when (e.action) {
                 MotionEvent.ACTION_DOWN -> { sx = lp.x; sy = lp.y; tx = e.rawX; ty = e.rawY; moved = false }
                 MotionEvent.ACTION_MOVE -> {
@@ -94,29 +130,32 @@ class OverlayService : Service() {
                     if (moved) { lp.x = sx + dx; lp.y = sy + dy; wm.updateViewLayout(r, lp) }
                 }
                 MotionEvent.ACTION_UP -> if (!moved) {
-                    panel.visibility = if (panel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
-                    wm.updateViewLayout(r, lp)
+                    packageManager.getLaunchIntentForPackage(packageName)?.let {
+                        it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(it)
+                    }
                 }
             }
             true
         }
+        icon.setOnTouchListener(drag)
+        nameBar.setOnTouchListener(drag)
         root = r
         wm.addView(r, lp)
+        Ui.fadeIn(r)
     }
 
     private fun refresh() {
         val c = this
         val paused = State.shaper.paused
-        ball.background = Ui.rect(c, if (paused) Pal.warn else Pal.ok, 24)
-        title.text = (if (paused) "已暂停 · " else "") + Store.current().name
-        pauseBtn.text = if (paused) "继续整形" else "暂停(直通)"
-        pauseBtn.setIcon(if (paused) Ic.PLAY else Ic.PAUSE, Pal.text)
+        pauseIv.setImageDrawable(Icons.drawable(c, if (paused) Ic.PLAY else Ic.PAUSE, 22, accent))
+        nameBar.text = Store.current().name
+        nameBar.background = Ui.rect(c, if (paused) 0xFFC98100.toInt() else accent, 6)
         listBox.removeAllViews()
         for (p in Store.profiles()) {
             val sel = p.id == Store.selectedId
-            val t = Ui.text(c, p.name, 14f,
-                if (sel) Pal.accent else Pal.text, sel).apply {
-                Ui.withIcon(this, if (sel) Ic.RADIO_ON else Ic.RADIO_OFF, if (sel) Pal.accent else Pal.sub, 16)
+            val t = Ui.text(c, p.name, 14f, if (sel) 0xFF7DB4FF.toInt() else 0xFFEAF1FF.toInt(), sel).apply {
+                Ui.withIcon(this, if (sel) Ic.RADIO_ON else Ic.RADIO_OFF, if (sel) 0xFF7DB4FF.toInt() else 0xFF8CA0BF.toInt(), 16)
+                maxLines = 1
                 setPadding(0, Ui.dp(c, 8), 0, Ui.dp(c, 8))
                 setOnClickListener {
                     Store.selectedId = p.id

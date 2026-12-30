@@ -15,7 +15,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
 
-class TunEngine(private val vpn: VpnService, pfd: ParcelFileDescriptor, private val shaper: Shaper, private val pcap: PcapWriter? = null) {
+class TunEngine(private val vpn: VpnService, pfd: ParcelFileDescriptor, private val shaper: Shaper) {
     private val input = FileInputStream(pfd.fileDescriptor)
     private val output = FileOutputStream(pfd.fileDescriptor)
     private val pool = Executors.newCachedThreadPool()
@@ -44,7 +44,6 @@ class TunEngine(private val vpn: VpnService, pfd: ParcelFileDescriptor, private 
         for (f in udp.values) f.close()
         pool.shutdownNow()
         sched.shutdownNow()
-        pcap?.close()
     }
 
     private fun sweep() {
@@ -56,7 +55,7 @@ class TunEngine(private val vpn: VpnService, pfd: ParcelFileDescriptor, private 
     @Synchronized
     private fun writeTun(p: ByteArray) {
         State.downBytes.addAndGet(p.size.toLong())
-        pcap?.write(p, 0, p.size)
+        State.pcap?.write(p, 0, p.size)
         try { output.write(p) } catch (_: Exception) {}
     }
 
@@ -66,7 +65,7 @@ class TunEngine(private val vpn: VpnService, pfd: ParcelFileDescriptor, private 
             val n = try { input.read(buf) } catch (e: Exception) { break }
             if (n <= 0) continue
             State.upBytes.addAndGet(n.toLong())
-            pcap?.write(buf, 0, n)
+            State.pcap?.write(buf, 0, n)
             try { handle(buf, n) } catch (_: Exception) {}
         }
     }

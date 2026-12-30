@@ -9,10 +9,11 @@ import java.util.Locale
 
 class PcapWriter(dir: File) {
     val file: File = File(dir, "skynet_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date()) + ".pcap")
-    private val out = BufferedOutputStream(FileOutputStream(file), 65536)
+    private val out: BufferedOutputStream
 
     init {
         dir.mkdirs()
+        out = BufferedOutputStream(FileOutputStream(file), 65536)
         le32(0xA1B2C3D4.toInt()); le16(2); le16(4); le32(0); le32(0); le32(65535); le32(101)
     }
 
