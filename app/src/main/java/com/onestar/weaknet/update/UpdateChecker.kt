@@ -84,6 +84,10 @@ object UpdateChecker {
         }
     }
 
+    /**
+     * 比较版本号：仅按数字段逐段比较，非数字后缀（如 alpha/beta）忽略。
+     * 例如 0.0.2 > 0.0.1-alpha，0.0.1-alpha 与 0.0.1 视为相同数字版本。
+     */
     private fun compareVersion(a: String, b: String): Int {
         var ia = 0
         var ib = 0

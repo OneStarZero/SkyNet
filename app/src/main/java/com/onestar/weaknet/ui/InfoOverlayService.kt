@@ -36,8 +36,9 @@ class InfoOverlayService : Service() {
     private var running = true
     private val listener: () -> Unit = { update(true) }
 
-    private val fg = 0xFFEAF1FF.toInt()
-    private val dim = 0xFF9FB2D0.toInt()
+    private val fg = 0xFFFFFFFF.toInt()
+    private val dim = 0xFFC4CFE2.toInt()
+    private val bgColor = 0x4D0B1220
 
     override fun onBind(intent: Intent?) = null
 
@@ -93,6 +94,7 @@ class InfoOverlayService : Service() {
         includeFontPadding = false
         ellipsize = TextUtils.TruncateAt.END
         typeface = if (bold) Typeface.create(Typeface.MONOSPACE, Typeface.BOLD) else Typeface.MONOSPACE
+        setShadowLayer(2f, 0f, 0f, 0xCC000000.toInt())
     }
 
     private fun line(label: TextView, value: TextView): LinearLayout = LinearLayout(this).apply {
@@ -113,8 +115,9 @@ class InfoOverlayService : Service() {
         }
         dropV.text = State.dropped.get().toString()
         val paused = State.shaper.paused
-        statusT.text = if (paused) "暂停" else "生效"
-        statusT.setTextColor(if (paused) 0xFFF5B642.toInt() else 0xFF43D98C.toInt())
+        statusT.text = "已暂停"
+        statusT.setTextColor(0xFFF5B642.toInt())
+        statusT.visibility = if (paused) View.VISIBLE else View.GONE
         val p = State.shaper.profile
         if (force || p !== shown) {
             shown = p
@@ -134,8 +137,8 @@ class InfoOverlayService : Service() {
         addRow("抖动", p.jitterUp, p.jitterDown, "ms")
         addRow("丢包", p.lossUp, p.lossDown, "%")
         addRow("带宽", p.bwUp, p.bwDown, "k")
-        if (p.passUp > 0 || p.lossMsUp > 0) rows.addView(line(mono("上行连丢", dim), mono("${p.passUp}/${p.lossMsUp}ms", fg)))
-        if (p.passDown > 0 || p.lossMsDown > 0) rows.addView(line(mono("下行连丢", dim), mono("${p.passDown}/${p.lossMsDown}ms", fg)))
+        if (p.passUp > 0 || p.lossMsUp > 0) rows.addView(line(mono("上行周期丢包", dim), mono("${p.passUp}/${p.lossMsUp}ms", fg)))
+        if (p.passDown > 0 || p.lossMsDown > 0) rows.addView(line(mono("下行周期丢包", dim), mono("${p.passDown}/${p.lossMsDown}ms", fg)))
         addRow("突发", p.burstUp, p.burstDown, "ms")
         if (p.protocol != 15) {
             val names = listOf("TCP", "UDP", "DNS").filterIndexed { i, _ -> (p.protocol and (1 shl i)) != 0 }
@@ -148,19 +151,15 @@ class InfoOverlayService : Service() {
         val c: Context = this
         val r = LinearLayout(c).apply {
             orientation = LinearLayout.VERTICAL
-            background = Ui.rect(c, 0xCC0C1426.toInt(), 8, 0x44FFFFFF)
-            setPadding(Ui.dp(c, 5), Ui.dp(c, 3), Ui.dp(c, 5), Ui.dp(c, 3))
+            background = Ui.rect(c, bgColor, 8)
+            setPadding(Ui.dp(c, 5), Ui.dp(c, 4), Ui.dp(c, 5), Ui.dp(c, 4))
         }
         nameT = mono("", fg, true)
         statusT = mono("", fg, true)
         r.addView(line(nameT, statusT))
 
-        upV = mono("0B", fg).apply {
-            Ui.withIcon(this, Ic.UP, 0xFF35D0C0.toInt(), 9); compoundDrawablePadding = Ui.dp(c, 2)
-        }
-        downV = mono("0B", fg).apply {
-            Ui.withIcon(this, Ic.DOWN, 0xFF4DA3FF.toInt(), 9); compoundDrawablePadding = Ui.dp(c, 2)
-        }
+        upV = mono("0B", fg).apply { Ui.withIcon(this, Ic.UP, dim, 9); compoundDrawablePadding = Ui.dp(c, 2) }
+        downV = mono("0B", fg).apply { Ui.withIcon(this, Ic.DOWN, dim, 9); compoundDrawablePadding = Ui.dp(c, 2) }
         val speed = LinearLayout(c).apply {
             orientation = LinearLayout.HORIZONTAL
             addView(upV, LinearLayout.LayoutParams(0, -2, 1f))
@@ -168,12 +167,10 @@ class InfoOverlayService : Service() {
         }
         r.addView(speed)
         dropV = mono("0", fg)
-        r.addView(line(mono("丢弃", dim), dropV))
+        r.addView(line(mono("丢包数", dim), dropV))
 
-        r.addView(View(c).apply { setBackgroundColor(0x33FFFFFF) },
-            LinearLayout.LayoutParams(-1, 1).apply { topMargin = Ui.dp(c, 2); bottomMargin = Ui.dp(c, 2) })
         rows = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
-        r.addView(rows)
+        r.addView(rows, LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(c, 4) })
 
         var sx = 0; var sy = 0; var tx = 0f; var ty = 0f
         r.setOnTouchListener { _, e ->
@@ -190,6 +187,5 @@ class InfoOverlayService : Service() {
         }
         root = r
         wm.addView(r, lp)
-        Ui.fadeIn(r)
     }
 }

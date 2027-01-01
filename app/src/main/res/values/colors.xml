@@ -1,9 +1,7 @@
 <resources>
-    <color name="bg_top">#0B1426</color>
-    <color name="bg_bottom">#101D36</color>
-    <color name="card">#152340</color>
-    <color name="card_stroke">#2A3B5C</color>
-    <color name="accent">#4DA3FF</color>
-    <color name="text_primary">#FFFFFF</color>
-    <color name="text_secondary">#8FA3C0</color>
+    <color name="bg">#0B1220</color>
+    <color name="card">#131C2F</color>
+    <color name="accent">#4C8DFF</color>
+    <color name="text_primary">#E8EDF5</color>
+    <color name="text_secondary">#8A97AD</color>
 </resources>

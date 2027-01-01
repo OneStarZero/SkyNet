@@ -2,7 +2,11 @@ plugins {
     id("com.android.application")
 }
 
-fun prop(name: String) = providers.gradleProperty(name).get()
+val versionProps = java.util.Properties().apply {
+    rootProject.file("version.properties").inputStream().use { load(it) }
+}
+
+fun prop(name: String) = versionProps.getProperty(name, "").trim()
 
 android {
     namespace = "com.onestar.weaknet"

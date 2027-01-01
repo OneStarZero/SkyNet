@@ -14,7 +14,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 
-enum class Ic { BACK, CHEVRON, CHEV_UP, CHEV_DOWN, GEAR, EDIT, PLUS, GLOBAL, UP, DOWN, PAUSE, PLAY, STOP, OPEN, TRASH, CHECK, RADIO_ON, RADIO_OFF, SIGNAL, LOGO }
+enum class Ic { COPY, BACK, CHEVRON, CHEV_UP, CHEV_DOWN, GEAR, EDIT, PLUS, GLOBAL, UP, DOWN, PAUSE, PLAY, STOP, OPEN, TRASH, CHECK, RADIO_ON, RADIO_OFF, SIGNAL, LOGO }
 
 class IconDrawable(private val kind: Ic, private val color: Int, private val sizePx: Int = 0) : Drawable() {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
@@ -52,6 +52,11 @@ class IconDrawable(private val kind: Ic, private val color: Int, private val siz
             Ic.CHEVRON -> { stroke(2.2f); poly(c, false, 9f, 5f, 16f, 12f, 9f, 19f) }
             Ic.CHEV_UP -> { stroke(2.4f); poly(c, false, 5f, 15f, 12f, 8f, 19f, 15f) }
             Ic.CHEV_DOWN -> { stroke(2.4f); poly(c, false, 5f, 9f, 12f, 16f, 19f, 9f) }
+            Ic.COPY -> {
+                stroke(1.9f)
+                rect.set(9f, 9f, 20f, 20f); c.drawRoundRect(rect, 2.5f, 2.5f, p)
+                poly(c, false, 5f, 15f, 5f, 6f, 6f, 5f, 15f, 5f)
+            }
             Ic.PLUS -> { stroke(2.2f); poly(c, false, 12f, 5f, 12f, 19f); poly(c, false, 5f, 12f, 19f, 12f) }
             Ic.UP -> { stroke(2.2f); poly(c, false, 12f, 19f, 12f, 5f); poly(c, false, 6f, 11f, 12f, 5f, 18f, 11f) }
             Ic.DOWN -> { stroke(2.2f); poly(c, false, 12f, 5f, 12f, 19f); poly(c, false, 6f, 13f, 12f, 19f, 18f, 13f) }

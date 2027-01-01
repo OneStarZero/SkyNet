@@ -31,27 +31,27 @@ object UpdateDialog {
         val dp = { v: Int -> Ui.dp(a, v) }
         val root = LinearLayout(a).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(16), dp(18), dp(14))
+            setPadding(dp(16), dp(16), dp(16), dp(12))
         }
-        root.addView(Ui.text(a, "发现新版本 ${info.latestTag}", 17f, Pal.text, true))
-        root.addView(Ui.text(a, "当前版本 ${info.currentVersion}", 12f, Pal.sub),
+        root.addView(Ui.text(a, "发现新版本 ${info.latestTag}", Ui.T, Pal.text, true))
+        root.addView(Ui.text(a, "当前版本 ${info.currentVersion}", Ui.S, Pal.sub),
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
 
         val box = MaxScroll(a, dp(240)).apply {
-            background = Ui.rect(a, Pal.input, 12, Pal.stroke)
-            isVerticalScrollBarEnabled = true
-            setPadding(dp(10), dp(8), dp(10), dp(8))
+            background = Ui.rect(a, Pal.input, Ui.ROW_R)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            Ui.thin(this)
         }
-        box.addView(Ui.text(a, plain(info.releaseNotes).ifBlank { "暂无更新说明" }, 13f, Pal.text).apply {
-            setLineSpacing(0f, 1.15f)
+        box.addView(Ui.text(a, plain(info.releaseNotes).ifBlank { "暂无更新说明" }, Ui.B, Pal.text).apply {
+            setLineSpacing(0f, 1.2f)
         })
-        root.addView(box, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+        root.addView(box, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
 
-        val ignore = Ui.button(a, "忽略", false)
-        val update = Ui.button(a, "更新", true)
+        val ignore = Ui.action(a, Ui.TEXT, "忽略此版本")
+        val go = Ui.action(a, Ui.PRIMARY, "前往下载")
         val row = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL }
         row.addView(ignore, LinearLayout.LayoutParams(0, -2, 1f))
-        row.addView(update, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(10) })
+        row.addView(go, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(8) })
         root.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
 
         val d = AlertDialog.Builder(a, Ui.dlg()).setView(root).create()
@@ -60,11 +60,10 @@ object UpdateDialog {
             Store.ignoredVersion = info.latestTag
             d.dismiss()
         }
-        update.setOnClickListener {
+        go.setOnClickListener {
             d.dismiss()
             a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(info.releaseUrl)))
         }
-        Ui.press(ignore); Ui.press(update)
         d.show()
     }
 }

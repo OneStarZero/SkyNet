@@ -1,8 +1,8 @@
 <resources>
     <style name="Theme.SkyNet" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@drawable/bg_main</item>
-        <item name="android:statusBarColor">@color/bg_top</item>
-        <item name="android:navigationBarColor">@color/bg_bottom</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
         <item name="android:colorAccent">@color/accent</item>
         <item name="android:textColorPrimary">@color/text_primary</item>
         <item name="android:windowSoftInputMode">adjustResize</item>
@@ -15,6 +15,6 @@
     </style>
     <style name="SkyDialogLight" parent="android:Theme.Material.Light.Dialog.Alert">
         <item name="android:windowBackground">@drawable/bg_dialog_light</item>
-        <item name="android:colorAccent">#1F7AE0</item>
+        <item name="android:colorAccent">#1F6FE0</item>
     </style>
 </resources>

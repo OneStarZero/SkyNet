@@ -33,7 +33,7 @@ data class Profile(
             if ((protocol and 4) != 0) ps.add("DNS")
             l.add(ps.joinToString("+"))
         }
-        return if (l.isEmpty()) "不限制" else l.joinToString(" · ")
+        return if (l.isEmpty()) "不限制" else l.joinToString("  ")
     }
 
     fun toJson(): JSONObject = JSONObject().apply {

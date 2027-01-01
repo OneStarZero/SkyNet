@@ -29,8 +29,12 @@ class OverlayService : Service() {
     private lateinit var panel: LinearLayout
     private lateinit var listBox: LinearLayout
     private val listener: () -> Unit = { refresh() }
-    private val accent = 0xFF3D7BFF.toInt()
-    private val barBg = 0xE61A2742.toInt()
+    private val accent = 0xFF7DB4FF.toInt()
+    private val barBg = 0x4D0B1220
+    private val nameBg = 0x803D7BFF.toInt()
+    private val nameBgPaused = 0x99C98100.toInt()
+    private val panelBg = 0x800B1220.toInt()
+    private val fg = 0xFFFFFFFF.toInt()
 
     override fun onBind(intent: Intent?) = null
 
@@ -64,7 +68,7 @@ class OverlayService : Service() {
 
         val top = LinearLayout(c).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            background = Ui.rect(c, barBg, 8, 0x33FFFFFF)
+            background = Ui.rect(c, barBg, 8)
             setPadding(Ui.dp(c, 3), Ui.dp(c, 3), Ui.dp(c, 3), Ui.dp(c, 3))
         }
         val icon = ImageView(c).apply {
@@ -78,7 +82,6 @@ class OverlayService : Service() {
         top.addView(icon, LinearLayout.LayoutParams(Ui.dp(c, 24), Ui.dp(c, 24)))
         pauseIv = Icons.view(c, Ic.PAUSE, 14, accent).apply { setPadding(Ui.dp(c, 8), Ui.dp(c, 5), Ui.dp(c, 8), Ui.dp(c, 5)) }
         pauseIv.setOnClickListener { State.shaper.paused = !State.shaper.paused; State.notifyChanged() }
-        Ui.press(pauseIv)
         top.addView(pauseIv, LinearLayout.LayoutParams(0, -2, 1f))
         chevIv = Icons.view(c, Ic.CHEV_DOWN, 14, accent).apply { setPadding(Ui.dp(c, 6), Ui.dp(c, 5), Ui.dp(c, 6), Ui.dp(c, 5)) }
         chevIv.setOnClickListener {
@@ -87,12 +90,11 @@ class OverlayService : Service() {
             chevIv.setImageDrawable(Icons.drawable(c, if (open) Ic.CHEV_UP else Ic.CHEV_DOWN, 14, accent))
             wm.updateViewLayout(r, lp)
         }
-        Ui.press(chevIv)
         top.addView(chevIv)
         r.addView(top, LinearLayout.LayoutParams(w, -2))
 
         nameBar = TextView(c).apply {
-            textSize = 10f; setTextColor(0xFFFFFFFF.toInt()); maxLines = 1
+            textSize = 10f; setTextColor(fg); maxLines = 1
             includeFontPadding = false
             typeface = android.graphics.Typeface.DEFAULT_BOLD
             ellipsize = TextUtils.TruncateAt.END
@@ -102,7 +104,7 @@ class OverlayService : Service() {
 
         panel = LinearLayout(c).apply {
             orientation = LinearLayout.VERTICAL
-            background = Ui.rect(c, barBg, 8, 0x33FFFFFF)
+            background = Ui.rect(c, panelBg, 8)
             setPadding(Ui.dp(c, 6), Ui.dp(c, 3), Ui.dp(c, 6), Ui.dp(c, 3))
             visibility = View.GONE
         }
@@ -112,9 +114,8 @@ class OverlayService : Service() {
             isVerticalScrollBarEnabled = false
         }, LinearLayout.LayoutParams(-1, Ui.dp(c, 110)))
         val stop = IconLabel(c, 10f).apply {
-            text = "停止"; setTextColor(0xFFFF6B6B.toInt()); setIcon(Ic.STOP, 0xFFFF6B6B.toInt(), 11)
-            background = Ui.rect(c, 0x22FFFFFF, 6)
-            setPadding(0, Ui.dp(c, 4), 0, Ui.dp(c, 4))
+            text = "停止测试"; setTextColor(0xFFFF8A8A.toInt()); setIcon(Ic.STOP, 0xFFFF8A8A.toInt(), 11)
+            setPadding(0, Ui.dp(c, 5), 0, Ui.dp(c, 5))
         }
         stop.setOnClickListener {
             startService(Intent(c, WeakVpnService::class.java).setAction(WeakVpnService.ACTION_STOP))
@@ -148,7 +149,6 @@ class OverlayService : Service() {
         nameBar.setOnTouchListener(drag)
         root = r
         wm.addView(r, lp)
-        Ui.fadeIn(r)
     }
 
     private fun refresh() {
@@ -156,13 +156,13 @@ class OverlayService : Service() {
         val paused = State.shaper.paused
         pauseIv.setImageDrawable(Icons.drawable(c, if (paused) Ic.PLAY else Ic.PAUSE, 14, accent))
         nameBar.text = Store.current().name
-        nameBar.background = Ui.rect(c, if (paused) 0xFFC98100.toInt() else accent, 5)
+        nameBar.background = Ui.rect(c, if (paused) nameBgPaused else nameBg, 5)
         listBox.removeAllViews()
         for (p in Store.profiles()) {
             val sel = p.id == Store.selectedId
-            val col = if (sel) 0xFF7DB4FF.toInt() else 0xFFEAF1FF.toInt()
+            val col = if (sel) accent else fg
             val t = Ui.text(c, p.name, 10f, col, sel).apply {
-                Ui.withIcon(this, if (sel) Ic.RADIO_ON else Ic.RADIO_OFF, if (sel) 0xFF7DB4FF.toInt() else 0xFF8CA0BF.toInt(), 11)
+                Ui.withIcon(this, if (sel) Ic.RADIO_ON else Ic.RADIO_OFF, col, 11)
                 compoundDrawablePadding = Ui.dp(c, 4)
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
